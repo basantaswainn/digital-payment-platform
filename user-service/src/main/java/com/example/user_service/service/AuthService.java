@@ -13,5 +13,5 @@ public interface AuthService {
 
     AuthResponse refreshToken(RefreshTokenRequest request);
 
-    void logout(RefreshTokenRequest request);
+    AuthResponse logout(RefreshTokenRequest request);
 }

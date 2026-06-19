@@ -11,6 +11,7 @@ import com.example.user_service.exception.EmailAlreadyExistsException;
 import com.example.user_service.exception.InvalidCredentialsException;
 import com.example.user_service.repository.RoleRepository;
 import com.example.user_service.repository.UserRepository;
+import com.example.user_service.repository.RefreshTokenRepository;
 import com.example.user_service.service.AuthService;
 import com.example.user_service.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.time.LocalDateTime;
 import java.util.Set;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -32,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+        private final RefreshTokenRepository refreshTokenRepository;
 
     @Override
     @Transactional
@@ -67,8 +70,19 @@ public class AuthServiceImpl implements AuthService {
                         .roles("USER")
                         .build());
 
+        // create refresh token and persist
+        String refresh = generateRefreshToken();
+        RefreshToken refreshTokenEntity = RefreshToken.builder()
+                .token(refresh)
+                .user(savedUser)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false)
+                .build();
+        refreshTokenRepository.save(refreshTokenEntity);
+
         return AuthResponse.builder()
                 .accessToken(token)
+                .refreshToken(refresh)
                 .email(savedUser.getEmail())
                 .message("User registered successfully")
                 .build();
@@ -101,9 +115,19 @@ public class AuthServiceImpl implements AuthService {
                         .password(user.getPasswordHash())
                         .authorities(authorities)
                         .build());
+        // create refresh token and persist
+        String refresh = generateRefreshToken();
+        RefreshToken refreshTokenEntity = RefreshToken.builder()
+                .token(refresh)
+                .user(user)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .revoked(false)
+                .build();
+        refreshTokenRepository.save(refreshTokenEntity);
 
         return AuthResponse.builder()
                 .accessToken(token)
+                .refreshToken(refresh)
                 .email(user.getEmail())
                 .message("Login successful")
                 .build();
@@ -156,15 +180,21 @@ public AuthResponse refreshToken(
 }
 
 @Override
-public void logout(
+public AuthResponse logout(
         RefreshTokenRequest request) {
 
-    refreshTokenRepository
-            .findByToken(
-                    request.getRefreshToken())
-            .ifPresent(token -> {
+    return refreshTokenRepository
+            .findByToken(request.getRefreshToken())
+            .map(token -> {
                 token.setRevoked(true);
                 refreshTokenRepository.save(token);
-            });
+                return AuthResponse.builder()
+                        .message("Logout successful")
+                        .email(token.getUser() != null ? token.getUser().getEmail() : null)
+                        .build();
+            })
+            .orElseGet(() -> AuthResponse.builder()
+                    .message("Refresh token not found")
+                    .build());
 }
 }

@@ -36,9 +36,9 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public void logout(
+    public AuthResponse logout(
             @RequestBody RefreshTokenRequest request) {
 
-        authService.logout(request);
+        return authService.logout(request);
     }
 }
