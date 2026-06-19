@@ -65,7 +65,7 @@ public class AuthServiceImpl implements AuthService {
         // Note: Creating a mock UserDetails representation for the token provider
         String token = jwtUtil.generateToken(
                 org.springframework.security.core.userdetails.User.builder()
-                        .username(savedUser.getEmail())
+                        .username(savedUser.getId().toString())
                         .password(savedUser.getPasswordHash())
                         .roles("USER")
                         .build());
@@ -111,7 +111,7 @@ public class AuthServiceImpl implements AuthService {
 
         String token = jwtUtil.generateToken(
                 org.springframework.security.core.userdetails.User.builder()
-                        .username(user.getEmail())
+                        .username(user.getId().toString())
                         .password(user.getPasswordHash())
                         .authorities(authorities)
                         .build());
@@ -166,7 +166,7 @@ public AuthResponse refreshToken(
             jwtUtil.generateToken(
                     org.springframework.security.core.userdetails.User
                             .builder()
-                            .username(user.getEmail())
+                            .username(user.getId().toString())
                             .password(user.getPasswordHash())
                             .roles("USER")
                             .build());
